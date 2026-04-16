@@ -1,0 +1,9 @@
+Make,Model,Year,Fuel,HP,MPG,MSRP
+Toyota,Corolla,2020,Gasoline,132,30,20000
+Toyota,Camry,2021,Gasoline,203,28,25000
+Ford,Focus,2019,Gasoline,160,27,22000
+Ford,Fusion,2020,Hybrid,175,32,27000
+BMW,320i,2021,Gasoline,180,26,41000
+BMW,X5,2022,Diesel,265,24,61000
+Tesla,Model 3,2022,Electric,283,120,45000
+Tesla,Model S,2023,Electric,670,110,90000

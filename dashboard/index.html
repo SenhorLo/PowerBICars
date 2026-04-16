@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+    <title>BI Premium - Carros</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+```
+<style>
+    :root {
+        --primary: #2563eb;
+        --bg: #f1f5f9;
+        --card: #ffffff;
+        --text: #0f172a;
+        --sidebar: #1e293b;
+    }
+
+    body {
+        margin: 0;
+        display: flex;
+        font-family: Arial;
+        background: var(--bg);
+    }
+
+    .sidebar {
+        width: 240px;
+        background: var(--sidebar);
+        color: white;
+        padding: 20px;
+        height: 100vh;
+    }
+
+    .sidebar input, .sidebar select {
+        width: 100%;
+        margin-bottom: 10px;
+        padding: 8px;
+        border-radius: 5px;
+        border: none;
+        background: #334155;
+        color: white;
+    }
+
+    .main {
+        flex: 1;
+        padding: 20px;
+    }
+
+    .kpis {
+        display: grid;
+        grid-template-columns: repeat(3,1fr);
+        gap: 15px;
+    }
+
+    .kpi {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+    }
+
+    .grid {
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: repeat(2,1fr);
+        gap: 20px;
+    }
+
+    .card {
+        background: var(--card);
+        padding: 15px;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th, td {
+        padding: 8px;
+        border-bottom: 1px solid #ddd;
+        text-align: left;
+    }
+</style>
+```
+
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>🚗 BI Carros</h2>
+
+```
+<input type="text" id="search" placeholder="Buscar marca">
+
+<select id="fuelFilter">
+    <option value="all">Combustível</option>
+    <option>Gasoline</option>
+    <option>Hybrid</option>
+    <option>Diesel</option>
+    <option>Electric</option>
+</select>
+
+<select id="yearFilter">
+    <option value="all">Ano</option>
+    <option>2019</option>
+    <option>2020</option>
+    <option>2021</option>
+    <option>2022</option>
+    <option>2023</option>
+</select>
+```
+
+</div>
+
+<div class="main">
+
+<h1>Dashboard Executivo</h1>
+
+<div class="kpis">
+    <div class="kpi"><h3 id="total"></h3><p>Total</p></div>
+    <div class="kpi"><h3 id="media"></h3><p>Preço médio</p></div>
+    <div class="kpi"><h3 id="top"></h3><p>Marca top</p></div>
+</div>
+
+<div class="grid">
+    <div class="card"><canvas id="bar"></canvas></div>
+    <div class="card"><canvas id="line"></canvas></div>
+    <div class="card"><canvas id="pie"></canvas></div>
+    <div class="card"><canvas id="hp"></canvas></div>
+</div>
+
+<div class="card">
+    <h3>Ranking de Marcas</h3>
+    <table id="table"></table>
+</div>
+
+</div>
+
+<script>
+
+// CONFIG GLOBAL
+Chart.defaults.color = '#374151';
+
+// DADOS
+const data = [
+    {marca:"Toyota", ano:2020, preco:20000, combustivel:"Gasoline", hp:132},
+    {marca:"Toyota", ano:2021, preco:25000, combustivel:"Gasoline", hp:203},
+    {marca:"Ford", ano:2019, preco:22000, combustivel:"Gasoline", hp:160},
+    {marca:"Ford", ano:2020, preco:27000, combustivel:"Hybrid", hp:175},
+    {marca:"BMW", ano:2021, preco:41000, combustivel:"Gasoline", hp:180},
+    {marca:"BMW", ano:2022, preco:61000, combustivel:"Diesel", hp:265},
+    {marca:"Tesla", ano:2022, preco:45000, combustivel:"Electric", hp:283},
+    {marca:"Tesla", ano:2023, preco:90000, combustivel:"Electric", hp:670}
+];
+
+// FILTROS
+const search = document.getElementById("search");
+const fuel = document.getElementById("fuelFilter");
+const year = document.getElementById("yearFilter");
+
+[search, fuel, year].forEach(el => el.addEventListener("input", update));
+
+// FILTRAGEM
+function getData(){
+    return data.filter(d=>{
+        return (search.value=="" || d.marca.toLowerCase().includes(search.value.toLowerCase())) &&
+               (fuel.value=="all" || d.combustivel==fuel.value) &&
+               (year.value=="all" || d.ano==year.value);
+    });
+}
+
+// GRÁFICOS
+const bar = new Chart(document.getElementById("bar"), {type:"bar", data:{labels:[], datasets:[{data:[], backgroundColor:'#2563eb'}]}})
+const line = new Chart(document.getElementById("line"), {type:"line", data:{labels:[], datasets:[{data:[], borderColor:'#2563eb'}]}})
+const pie = new Chart(document.getElementById("pie"), {type:"pie", data:{labels:[], datasets:[{data:[], backgroundColor:['#2563eb','#10b981','#f59e0b','#ef4444']}]}})
+const hp = new Chart(document.getElementById("hp"), {type:"bar", data:{labels:[], datasets:[{data:[], backgroundColor:'#10b981'}]}})
+
+// UPDATE
+function update(){
+
+    const f = getData();
+    if(f.length===0) return;
+
+    // KPI
+    total.innerText = f.length;
+    media.innerText = "R$ " + Math.round(f.reduce((s,d)=>s+d.preco,0)/f.length);
+
+    const marcas = [...new Set(f.map(d=>d.marca))];
+
+    const ranking = marcas.map(m=>{
+        const itens = f.filter(d=>d.marca===m);
+        return {marca:m, val:itens.reduce((s,i)=>s+i.preco,0)/itens.length};
+    }).sort((a,b)=>b.val-a.val);
+
+    top.innerText = ranking[0].marca;
+
+    // BAR
+    bar.data.labels = marcas;
+    bar.data.datasets[0].data = ranking.map(r=>r.val);
+    bar.update();
+
+    // LINE
+    const anos = [...new Set(f.map(d=>d.ano))].sort();
+    line.data.labels = anos;
+    line.data.datasets[0].data = anos.map(a=>{
+        const itens = f.filter(d=>d.ano===a);
+        return itens.reduce((s,i)=>s+i.preco,0)/itens.length;
+    });
+    line.update();
+
+    // PIE
+    const comb = [...new Set(f.map(d=>d.combustivel))];
+    pie.data.labels = comb;
+    pie.data.datasets[0].data = comb.map(c=>f.filter(d=>d.combustivel===c).length);
+    pie.update();
+
+    // HP
+    hp.data.labels = marcas;
+    hp.data.datasets[0].data = marcas.map(m=>{
+        const itens = f.filter(d=>d.marca===m);
+        return itens.reduce((s,i)=>s+i.hp,0)/itens.length;
+    });
+    hp.update();
+
+    // TABELA
+    const table = document.getElementById("table");
+    table.innerHTML = "<tr><th>Marca</th><th>Preço Médio</th></tr>";
+    ranking.forEach(r=>{
+        table.innerHTML += `<tr><td>${r.marca}</td><td>R$ ${Math.round(r.val)}</td></tr>`;
+    });
+}
+
+update();
+
+</script>
+
+</body>
+</html>
